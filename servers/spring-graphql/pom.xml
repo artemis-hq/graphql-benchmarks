@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.2.0</version>
+    <version>4.2.1</version>
     <relativePath/>
   </parent>
 
@@ -16,7 +16,7 @@
 
   <properties>
     <java.version>25</java.version>
-    <spring-graphql.version>2.1.0</spring-graphql.version>
+    <spring-graphql.version>2.1.1</spring-graphql.version>
   </properties>
 
   <dependencies>

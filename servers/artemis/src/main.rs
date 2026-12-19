@@ -73,11 +73,12 @@ fn first(items: &[Value], count: i64) -> Vec<Value> {
 #[derive(Clone)]
 struct AuthorLoader(Arc<Data>);
 
-impl BatchLoader<i64> for AuthorLoader {
+impl BatchLoader for AuthorLoader {
+    type Key = i64;
     type Value = Value;
     type Error = Infallible;
 
-    fn load(&self, ids: &[i64]) -> impl Future<Output = Result<HashMap<i64, Value>, Infallible>> + Send {
+    fn load_batch(&self, ids: &[i64]) -> impl Future<Output = Result<HashMap<i64, Value>, Infallible>> + Send {
         let found = ids
             .iter()
             .map(|&id| (id, self.0.authors[id as usize - 1].clone()))
@@ -89,12 +90,12 @@ impl BatchLoader<i64> for AuthorLoader {
 fn server(data: Arc<Data>) -> Server {
     Server::builder()
         .sdl_named("schema.graphql", SCHEMA)
-        .batch_loader(AuthorLoader(Arc::clone(&data)))
+        .loader(AuthorLoader(Arc::clone(&data)))
         .app_data_arc(data)
         .query("hello", |_| Ok("world"))
         .query("book", |ctx| {
             let id: String = ctx.arg("id")?;
-            let data = ctx.try_data::<Data>()?;
+            let data = ctx.data::<Data>()?;
             Ok(id
                 .parse::<usize>()
                 .ok()
@@ -102,10 +103,10 @@ fn server(data: Arc<Data>) -> Server {
                 .cloned())
         })
         .query("books", |ctx| {
-            Ok(first(&ctx.try_data::<Data>()?.books, ctx.arg("first")?))
+            Ok(first(&ctx.data::<Data>()?.books, ctx.arg("first")?))
         })
         .query("authors", |ctx| {
-            Ok(first(&ctx.try_data::<Data>()?.authors, ctx.arg("first")?))
+            Ok(first(&ctx.data::<Data>()?.authors, ctx.arg("first")?))
         })
         .mutation("addBook", |ctx| {
             let input: OrderedMap<String, Value> = ctx.arg("input")?;
@@ -124,14 +125,14 @@ fn server(data: Arc<Data>) -> Server {
                 ("authorId", Value::Int(author)),
             ]))
         })
-        .resolver_async("Book", "author", |ctx| {
-            let loader = ctx.loader::<i64, AuthorLoader>();
-            let id = ctx.parent_as::<i64>("authorId");
-            async move { Ok(loader?.load(id?).await?.unwrap_or(Value::Null)) }
+        .resolver("Book", "author", |ctx| {
+            let loader = ctx.loader::<AuthorLoader>()?;
+            let id = ctx.parent_field::<i64>("authorId")?;
+            Ok(async move { Ok(loader.load(id).await?.unwrap_or(Value::Null)) })
         })
         .resolver("Author", "books", |ctx| {
-            let number: usize = ctx.parent_as("number")?;
-            Ok(ctx.try_data::<Data>()?.books_by_author[number - 1].clone())
+            let number: usize = ctx.parent_field("number")?;
+            Ok(ctx.data::<Data>()?.books_by_author[number - 1].clone())
         })
         .build()
         .expect("every registration matches the schema")

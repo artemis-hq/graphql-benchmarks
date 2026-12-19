@@ -4,8 +4,9 @@ version = 4
 
 [[package]]
 name = "artemis-axum"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-alpha.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d75d91c356af74c09b145972ef49736689c23c50c33840a63cb586dd54d6d5f"
 dependencies = [
  "artemis-core",
  "artemis-parser",
@@ -21,8 +22,9 @@ dependencies = [
 
 [[package]]
 name = "artemis-core"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-alpha.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f9c923138c3f72e8f021d9a83d9a454bf474d5827c56be0ddda44f6ba32bb5a1"
 dependencies = [
  "artemis-parser",
  "futures-core",
@@ -30,13 +32,15 @@ dependencies = [
 
 [[package]]
 name = "artemis-dataloader"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-alpha.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "79b1ed69e8992b446bc5429e0c52aadbc287c87f9b9d65429390bd2682b1fe54"
 
 [[package]]
 name = "artemis-federation"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-alpha.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5463bc063dc8f020a7ccc819d7fbaf229860e2ea5fda3a5d93075f8c8cb97ab3"
 dependencies = [
  "artemis-core",
  "artemis-parser",
@@ -44,13 +48,15 @@ dependencies = [
 
 [[package]]
 name = "artemis-parser"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-alpha.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1750e847418c4d3d93aaa6cc7acbb7bf3fd153ca97a86339a9d39588cd8d084"
 
 [[package]]
 name = "artemis-server"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-alpha.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8cc81f92e496da7c32d2c39ebeacd3855fa98e40458f6d75290c4fe058b62c4c"
 dependencies = [
  "artemis-core",
  "artemis-dataloader",
@@ -124,12 +130,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
 
 [[package]]
-name = "futures-sink"
-version = "0.3.34"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1944426bf7d03f1d14f708785e4b33efd750b36d48a157b836b3efc15ede8e1d"
-
-[[package]]
 name = "futures-task"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -142,7 +142,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
 dependencies = [
  "futures-core",
- "futures-sink",
  "futures-task",
  "pin-project-lite",
  "slab",
