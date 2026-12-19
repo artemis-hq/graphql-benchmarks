@@ -1,2 +1,2 @@
-strawberry-graphql[asgi]==0.345.0
-uvicorn[standard]==0.55.0
+strawberry-graphql[asgi]==0.347.0
+uvicorn[standard]==0.58.0
