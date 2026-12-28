@@ -4,11 +4,15 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
-# Artemis is not on crates.io yet, so it is pinned to a commit.
+[package.metadata.artemis]
+schema = "schema.graphql"
+
+# Artemis is pinned to a git commit on main (0.1.0-rc.1).
 [dependencies]
-artemis-axum = { git = "https://github.com/artemis-graphql/graphql", rev = "9b77e6da09d73890b4111a0a6485f2115fd951fc" }
-artemis-dataloader = { git = "https://github.com/artemis-graphql/graphql", rev = "9b77e6da09d73890b4111a0a6485f2115fd951fc" }
-artemis-server = { git = "https://github.com/artemis-graphql/graphql", rev = "9b77e6da09d73890b4111a0a6485f2115fd951fc" }
+artemis-axum = { git = "https://github.com/artemis-hq/graphql", rev = "edb6355a34024c05e93e4fbef50e352c705f850d" }
+artemis-dataloader = { git = "https://github.com/artemis-hq/graphql", rev = "edb6355a34024c05e93e4fbef50e352c705f850d" }
+artemis-schema-first = { git = "https://github.com/artemis-hq/graphql", rev = "edb6355a34024c05e93e4fbef50e352c705f850d" }
+artemis-server = { git = "https://github.com/artemis-hq/graphql", rev = "edb6355a34024c05e93e4fbef50e352c705f850d" }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
 

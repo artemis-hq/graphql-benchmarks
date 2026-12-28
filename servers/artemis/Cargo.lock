@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "artemis-axum"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-rc.1"
+source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
 dependencies = [
  "artemis-core",
  "artemis-parser",
@@ -21,8 +21,8 @@ dependencies = [
 
 [[package]]
 name = "artemis-core"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-rc.1"
+source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
 dependencies = [
  "artemis-parser",
  "futures-core",
@@ -30,27 +30,46 @@ dependencies = [
 
 [[package]]
 name = "artemis-dataloader"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-rc.1"
+source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
 
 [[package]]
 name = "artemis-federation"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-rc.1"
+source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
 dependencies = [
  "artemis-core",
  "artemis-parser",
 ]
 
 [[package]]
+name = "artemis-macros-impl"
+version = "0.1.0-rc.1"
+source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+dependencies = [
+ "artemis-parser",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "artemis-parser"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-rc.1"
+source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+
+[[package]]
+name = "artemis-schema-first"
+version = "0.1.0-rc.1"
+source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+dependencies = [
+ "artemis-macros-impl",
+]
 
 [[package]]
 name = "artemis-server"
-version = "0.1.0"
-source = "git+https://github.com/artemis-graphql/graphql?rev=9b77e6da09d73890b4111a0a6485f2115fd951fc#9b77e6da09d73890b4111a0a6485f2115fd951fc"
+version = "0.1.0-rc.1"
+source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
 dependencies = [
  "artemis-core",
  "artemis-dataloader",
@@ -124,12 +143,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
 
 [[package]]
-name = "futures-sink"
-version = "0.3.34"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1944426bf7d03f1d14f708785e4b33efd750b36d48a157b836b3efc15ede8e1d"
-
-[[package]]
 name = "futures-task"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -142,7 +155,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
 dependencies = [
  "futures-core",
- "futures-sink",
  "futures-task",
  "pin-project-lite",
  "slab",
@@ -315,7 +327,7 @@ checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -324,6 +336,7 @@ version = "0.1.0"
 dependencies = [
  "artemis-axum",
  "artemis-dataloader",
+ "artemis-schema-first",
  "artemis-server",
  "axum",
  "tokio",
@@ -349,6 +362,17 @@ checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
  "windows-sys",
+]
+
+[[package]]
+name = "syn"
+version = "2.0.119"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "unicode-ident",
 ]
 
 [[package]]
@@ -390,7 +414,7 @@ checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn",
+ "syn 3.0.10",
 ]
 
 [[package]]
