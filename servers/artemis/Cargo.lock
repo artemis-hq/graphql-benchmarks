@@ -4,8 +4,9 @@ version = 4
 
 [[package]]
 name = "artemis-axum"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f28f47eaa770cc23af882b010ca429d32e5cb6e8fa366895e21a9d3497fd17d8"
 dependencies = [
  "artemis-core",
  "artemis-parser",
@@ -21,8 +22,9 @@ dependencies = [
 
 [[package]]
 name = "artemis-core"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "58541d6fb26433bc9aa893ab7a4aae98132b8411f6000a244d8c56e726531bff"
 dependencies = [
  "artemis-parser",
  "futures-core",
@@ -30,13 +32,15 @@ dependencies = [
 
 [[package]]
 name = "artemis-dataloader"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad472973965f9803998bbe809a56c1b92a6dc7abf3f062fbb60be3ef3d6dcd5e"
 
 [[package]]
 name = "artemis-federation"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a8ddb278ca6263abbd5caad0fbff3a088b37d559c7445561c2026b43d479c96e"
 dependencies = [
  "artemis-core",
  "artemis-parser",
@@ -44,8 +48,9 @@ dependencies = [
 
 [[package]]
 name = "artemis-macros-impl"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ca45e5dab498d36f53d4a47516cf4ac7be20fdc56f9573c9b590652347e9df2"
 dependencies = [
  "artemis-parser",
  "proc-macro2",
@@ -55,21 +60,24 @@ dependencies = [
 
 [[package]]
 name = "artemis-parser"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "293eeb6489329acb8c2f3d1f971cf089284ea895373a11dfe166524180335d5c"
 
 [[package]]
 name = "artemis-schema-first"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a9d8a420b74682c8a6592632fd1f6b3c18f7a23bf53d66ab035bb06376ad6868"
 dependencies = [
  "artemis-macros-impl",
 ]
 
 [[package]]
 name = "artemis-server"
-version = "0.1.0-rc.1"
-source = "git+https://github.com/artemis-hq/graphql?rev=edb6355a34024c05e93e4fbef50e352c705f850d#edb6355a34024c05e93e4fbef50e352c705f850d"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f3ccf5f946d9eab3cb133f75be5e46dc810f431ac676d3c171f4021145f2aba1"
 dependencies = [
  "artemis-core",
  "artemis-dataloader",
@@ -201,15 +209,15 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "httpdate"
-version = "1.0.3"
+version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
+checksum = "62d75c6c4b2ce8385bdbe2bd2355b3df6a50f75d42b18d460d05c6e094c025b3"
 
 [[package]]
 name = "hyper"
-version = "1.13.0"
+version = "1.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "229c6ff5584df4c6becbfe00567128bac768c8cd32ebc8a8366bd81ed072e8f3"
+checksum = "0b4103e2402359816f712c8d94e2258d6a1af36030e67bdec27448b22526eb0c"
 dependencies = [
  "atomic-waker",
  "bytes",
@@ -226,9 +234,9 @@ dependencies = [
 
 [[package]]
 name = "hyper-util"
-version = "0.1.21"
+version = "0.1.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ddc03d96684f9226b8a787cdb71488417b53ab5ea8fdb1dac946cb9431cc8bff"
+checksum = "94af64f0498600fb68aac31ebe9a148489f3f12b989fc22072be2b82368e268a"
 dependencies = [
  "bytes",
  "http",
@@ -247,9 +255,9 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "matchit"
@@ -271,9 +279,9 @@ checksum = "d5848f5a9e8117cf94f2f90faac24a87ff81600ff8628c1e3deaab572e76bfa1"
 
 [[package]]
 name = "mio"
-version = "1.2.5"
+version = "1.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20521a903f02b0a573cd6840e9d0a5a0cc043d361fe924092cd70f8556cc9c4a"
+checksum = "2cdc282e00476816b4c0672d24e3cbf09caf9fef4916d8910fd9ffcefaebdc0b"
 dependencies = [
  "libc",
  "wasi",
@@ -294,9 +302,9 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.107"
+version = "1.0.113"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+checksum = "00f528c9ee4b908f08eb962dc889d0131b4f10de6eecd9e83c18fbaee1bef229"
 dependencies = [
  "unicode-ident",
 ]
@@ -312,22 +320,22 @@ dependencies = [
 
 [[package]]
 name = "serde_core"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
 dependencies = [
  "serde_derive",
 ]
 
 [[package]]
 name = "serde_derive"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -350,15 +358,15 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "smallvec"
-version = "1.16.6"
+version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
+checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
 name = "socket2"
-version = "0.6.5"
+version = "0.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
+checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
  "windows-sys",
@@ -377,9 +385,9 @@ dependencies = [
 
 [[package]]
 name = "syn"
-version = "3.0.10"
+version = "3.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
+checksum = "b72eeaa69e2cd64084ba427a92c2838858189ee7942021345e2e5cedf20f3ae5"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -394,16 +402,16 @@ checksum = "38e2e59f9899319b8392d162b49e5c1aa92bea310f46378de43eba6e47f5aebb"
 
 [[package]]
 name = "tokio"
-version = "1.54.1"
+version = "1.55.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
+checksum = "a24fcb985fb3225094813ef0a31bf46ac93c9cae3c875f0930cf111b55c347ec"
 dependencies = [
  "libc",
  "mio",
  "pin-project-lite",
  "socket2",
  "tokio-macros",
- "windows-sys",
+ "windows-link 0.101.0",
 ]
 
 [[package]]
@@ -414,7 +422,7 @@ checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.10",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -463,10 +471,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
 
 [[package]]
+name = "windows-link"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
+
+[[package]]
 name = "windows-sys"
 version = "0.61.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
- "windows-link",
+ "windows-link 0.2.1",
 ]
