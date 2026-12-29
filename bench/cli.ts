@@ -108,6 +108,7 @@ const SCHEMA_COPIES = [
   "servers/apollo-server/schema.graphql",
   "servers/apollo-server-bun/schema.graphql",
   "servers/artemis/schema.graphql",
+  "servers/artemis-avx2/schema.graphql",
   "servers/graphql-yoga/schema.graphql",
   "servers/graphql-yoga-bun/schema.graphql",
   "servers/gqlgen/graph/schema.graphqls",

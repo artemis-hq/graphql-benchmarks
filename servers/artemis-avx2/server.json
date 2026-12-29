@@ -1,0 +1,12 @@
+{
+  "displayName": "Artemis (AVX2)",
+  "language": "Rust",
+  "http": "axum",
+  "url": "https://github.com/artemis-hq/graphql",
+  "version": { "file": "Cargo.lock", "pattern": "name = \"artemis-server\"\\nversion = \"([^\"]+)\"" },
+  "native": {
+    "build": "if [ \"$(uname -m)\" = \"x86_64\" ]; then RUSTFLAGS=\"${RUSTFLAGS:+$RUSTFLAGS }-C target-cpu=x86-64-v3\" cargo build --release --locked; else cargo build --release --locked; fi",
+    "start": "./target/release/server"
+  },
+  "notes": "The Artemis server compiled with -C target-cpu=x86-64-v3 on x86_64 (enabling compile-time AVX2, BMI2, FMA, and LZCNT alongside Artemis's AVX2 JSON/parser paths; falls back to the default target on non-x86_64 hosts). Same schema, data, resolvers, and per-request DataLoader as Artemis. Maintained by the authors of this benchmark."
+}
