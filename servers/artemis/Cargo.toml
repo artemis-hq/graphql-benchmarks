@@ -8,10 +8,10 @@ publish = false
 schema = "schema.graphql"
 
 [dependencies]
-artemis-axum = "0.1.0"
-artemis-dataloader = "0.1.0"
-artemis-schema-first = "0.1.0"
-artemis-server = "0.1.0"
+artemis-axum = "0.2.0"
+artemis-dataloader = "0.2.0"
+artemis-schema-first = "0.2.0"
+artemis-server = "0.2.0"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
 

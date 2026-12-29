@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "artemis-axum"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f28f47eaa770cc23af882b010ca429d32e5cb6e8fa366895e21a9d3497fd17d8"
+checksum = "11014468800d75df5f128dd5228c9671126057758ec0655cfe8777212de5f8cf"
 dependencies = [
  "artemis-core",
  "artemis-parser",
@@ -22,9 +22,9 @@ dependencies = [
 
 [[package]]
 name = "artemis-core"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "58541d6fb26433bc9aa893ab7a4aae98132b8411f6000a244d8c56e726531bff"
+checksum = "2f5d1e91107dbb2b90cd2d309e797cf1c9af9546fb89b042fe38b66935774f06"
 dependencies = [
  "artemis-parser",
  "futures-core",
@@ -32,15 +32,15 @@ dependencies = [
 
 [[package]]
 name = "artemis-dataloader"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad472973965f9803998bbe809a56c1b92a6dc7abf3f062fbb60be3ef3d6dcd5e"
+checksum = "30344e5e9f1b741a882d43ced63aa3f3fe622f7700257fe70b71dbeb2437bd78"
 
 [[package]]
 name = "artemis-federation"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a8ddb278ca6263abbd5caad0fbff3a088b37d559c7445561c2026b43d479c96e"
+checksum = "cddb75475153f32a808d2a0dbb4ea5dd27beff5dc2c572983a9b4b4a78a11592"
 dependencies = [
  "artemis-core",
  "artemis-parser",
@@ -48,9 +48,9 @@ dependencies = [
 
 [[package]]
 name = "artemis-macros-impl"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ca45e5dab498d36f53d4a47516cf4ac7be20fdc56f9573c9b590652347e9df2"
+checksum = "e7db20f15ce547669e418db00a00cb68262cd2b28575bc8c510bd42f9c8d9360"
 dependencies = [
  "artemis-parser",
  "proc-macro2",
@@ -60,24 +60,24 @@ dependencies = [
 
 [[package]]
 name = "artemis-parser"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "293eeb6489329acb8c2f3d1f971cf089284ea895373a11dfe166524180335d5c"
+checksum = "90b5d6f604dd00085b0111a2a70dca703bc48a2388c60f126223cb34a87d476b"
 
 [[package]]
 name = "artemis-schema-first"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a9d8a420b74682c8a6592632fd1f6b3c18f7a23bf53d66ab035bb06376ad6868"
+checksum = "74ee7134e8a9382a1e99d0e49fdef7478712b3040f1dd1a454bc2a493168a569"
 dependencies = [
  "artemis-macros-impl",
 ]
 
 [[package]]
 name = "artemis-server"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f3ccf5f946d9eab3cb133f75be5e46dc810f431ac676d3c171f4021145f2aba1"
+checksum = "0a4bfd63903cbb8e33c152440525d571554c8b94b88abf6cc3faff12e09eb631"
 dependencies = [
  "artemis-core",
  "artemis-dataloader",
