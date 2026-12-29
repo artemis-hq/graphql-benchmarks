@@ -37,7 +37,7 @@ Requests per second, higher is better. 50 concurrent connections for 15s after a
 | [Apollo Server](./servers/apollo-server) | JavaScript | standalone (node:http) |
 | [Apollo Server (Bun)](./servers/apollo-server-bun) | JavaScript | standalone (Bun's node:http) |
 | [Artemis](./servers/artemis) | Rust | axum |
-| [Artemis (AVX2)](./servers/artemis-avx2) | Rust | axum |
+| [Artemis (x86-64-v3)](./servers/artemis-x86-64-v3) | Rust | axum |
 | [async-graphql](./servers/async-graphql) | Rust | axum |
 | [gqlgen](./servers/gqlgen) | Go | net/http |
 | [GraphQL Java](./servers/graphql-java) | Java | Javalin (Jetty, virtual threads) |
@@ -49,9 +49,9 @@ Requests per second, higher is better. 50 concurrent connections for 15s after a
 | [Spring for GraphQL](./servers/spring-graphql) | Java | Spring MVC (Tomcat, virtual threads) |
 | [Strawberry](./servers/strawberry) | Python | ASGI on uvicorn |
 
-[Artemis](https://github.com/artemis-graphql/graphql) is developed by the maintainers of this repository. It is unreleased and pinned to a git commit, and it follows the same rules as every other server.
+[Artemis](https://github.com/artemis-hq/graphql) is developed by the maintainers of this repository, and it follows the same rules as every other server.
 
-Some servers are measured in a second runtime or build target as well: Apollo Server and GraphQL Yoga on [Bun](https://bun.sh) next to Node.js, GraphQL Java compiled ahead of time with [Oracle GraalVM](https://www.graalvm.org) native-image next to the JVM, and Artemis compiled with `-C target-cpu=x86-64-v3` (AVX2) on `x86_64` next to the default portable target. Each variant is a server of its own with the same schema, data and resolvers as the original, so the two rows can be compared directly.
+Some servers are measured in a second runtime or build target as well: Apollo Server and GraphQL Yoga on [Bun](https://bun.sh) next to Node.js, GraphQL Java compiled ahead of time with [Oracle GraalVM](https://www.graalvm.org) native-image next to the JVM, and Artemis compiled with `-C target-cpu=x86-64-v3` on `x86_64` (static AVX2 dispatch and v3 codegen throughout) next to the default portable target (which already selects its AVX2 kernels at runtime). Each variant is a server of its own with the same schema, data and resolvers as the original, so the two rows can be compared directly.
 
 A benchmark of a GraphQL library is also a benchmark of the HTTP stack it is served with, so the stack is always listed next to the result.
 
