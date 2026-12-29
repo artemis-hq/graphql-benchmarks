@@ -1,0 +1,20 @@
+[package]
+name = "server"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[package.metadata.artemis]
+schema = "schema.graphql"
+
+[dependencies]
+artemis-axum = "0.2.0"
+artemis-dataloader = "0.2.0"
+artemis-schema-first = "0.2.0"
+artemis-server = "0.2.0"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

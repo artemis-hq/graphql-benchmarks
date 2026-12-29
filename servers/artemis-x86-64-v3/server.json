@@ -1,0 +1,9 @@
+{
+  "displayName": "Artemis (x86-64-v3)",
+  "language": "Rust",
+  "http": "axum",
+  "url": "https://github.com/artemis-hq/graphql",
+  "version": { "file": "Cargo.lock", "pattern": "name = \"artemis-server\"\\nversion = \"([^\"]+)\"" },
+  "native": { "build": "cargo build --release --locked", "start": "./target/release/server" },
+  "notes": "The Artemis server compiled with -C target-cpu=x86-64-v3 on x86_64 (requires an x86-64-v3 CPU; falls back to the default target on non-x86_64 hosts). Baseline Artemis already selects its AVX2 kernels at runtime; this variant makes AVX2 dispatch static and enables x86-64-v3 codegen (AVX2, BMI2, FMA, LZCNT) throughout. Same schema, data, resolvers, and per-request DataLoader as Artemis. Parse and validation cache on (Artemis default). Maintained by the authors of this benchmark."
+}
