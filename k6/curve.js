@@ -8,8 +8,13 @@ import { Counter } from "k6/metrics";
 const url = __ENV.BENCH_URL;
 const body = __ENV.BENCH_BODY;
 const expectedLength = Number(__ENV.BENCH_EXPECTED_LENGTH);
+const expectedBytes = Number(__ENV.BENCH_EXPECTED_BYTES || 0);
+const responseMode = __ENV.BENCH_RESPONSE_MODE === "none" ? "none" : "text";
 const seconds = Number(__ENV.BENCH_SECONDS);
-const params = { headers: { "Content-Type": "application/json", Accept: "application/json" } };
+const params = {
+  headers: { "Content-Type": "application/json", Accept: "application/json" },
+  responseType: responseMode,
+};
 
 const completed = new Counter("bench_completed");
 
@@ -21,6 +26,7 @@ for (let second = 0; second < seconds; second++) thresholds[`bench_completed{sec
 export const options = {
   vus: Number(__ENV.BENCH_VUS),
   duration: `${seconds}s`,
+  discardResponseBodies: responseMode === "none",
   thresholds,
 };
 
@@ -30,7 +36,17 @@ export function setup() {
 
 export default function ({ startedAt }) {
   const res = http.post(url, body, params);
-  if (check(res, { ok: (r) => r.status === 200 && r.body.length === expectedLength })) {
+  const passed = check(res, {
+    ok: (r) => {
+      if (r.status !== 200) return false;
+      if (responseMode === "none") {
+        const cl = r.headers["Content-Length"] ?? r.headers["content-length"];
+        return Number(cl) === expectedBytes;
+      }
+      return r.body !== null && r.body.length === expectedLength;
+    },
+  });
+  if (passed) {
     completed.add(1, { second: String(Math.floor((Date.now() - startedAt) / 1000)) });
   }
 }

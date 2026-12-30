@@ -48,7 +48,7 @@ test("4-vCPU hyperthreaded runner with adjacent siblings (0-1 and 2-3)", () => {
   assert.deepEqual(topo.cores, [[0, 1], [2, 3]]);
 
   const split = selectCpuSplit(topo, 2);
-  assert.deepEqual(split, { server: [0, 1], k6: [2, 3], sharedPhysicalCore: false });
+  assert.deepEqual(split, { server: [0, 1], k6: [2, 3], sharedPhysicalCore: false, reservedOsCore: false });
 });
 
 test("4-vCPU hyperthreaded runner with interleaved siblings (0,2 and 1,3)", () => {
@@ -56,11 +56,11 @@ test("4-vCPU hyperthreaded runner with interleaved siblings (0,2 and 1,3)", () =
   assert.equal(topo.known, true);
   assert.deepEqual(topo.cores, [[0, 2], [1, 3]]);
 
-  assert.deepEqual(selectCpuSplit(topo, 2), { server: [0, 2], k6: [1, 3], sharedPhysicalCore: false });
+  assert.deepEqual(selectCpuSplit(topo, 2), { server: [0, 2], k6: [1, 3], sharedPhysicalCore: false, reservedOsCore: false });
   // --cpus 1 leaves sibling 2 idle so k6 stays on the untouched physical core (1,3).
-  assert.deepEqual(selectCpuSplit(topo, 1), { server: [0], k6: [1, 3], sharedPhysicalCore: false });
+  assert.deepEqual(selectCpuSplit(topo, 1), { server: [0], k6: [1, 3], sharedPhysicalCore: false, reservedOsCore: false });
   // --cpus 3 uses both physical cores, so k6 has to share the second core on CPU 3.
-  assert.deepEqual(selectCpuSplit(topo, 3), { server: [0, 1, 2], k6: [3], sharedPhysicalCore: true });
+  assert.deepEqual(selectCpuSplit(topo, 3), { server: [0, 1, 2], k6: [3], sharedPhysicalCore: true, reservedOsCore: false });
   // --cpus 4 leaves nothing for k6.
   assert.equal(selectCpuSplit(topo, 4), undefined);
 });
@@ -68,62 +68,75 @@ test("4-vCPU hyperthreaded runner with interleaved siblings (0,2 and 1,3)", () =
 test("2-vCPU machine (single HT core vs two physical cores)", () => {
   const ht = buildTopology([0, 1], siblingsMap({ 0: "0-1", 1: "0-1" }));
   assert.equal(selectCpuSplit(ht, 2), undefined);
-  assert.deepEqual(selectCpuSplit(ht, 1), { server: [0], k6: [1], sharedPhysicalCore: true });
+  assert.deepEqual(selectCpuSplit(ht, 1), { server: [0], k6: [1], sharedPhysicalCore: true, reservedOsCore: false });
 
   const twoCores = buildTopology([0, 1], siblingsMap({ 0: "0", 1: "1" }));
   assert.equal(selectCpuSplit(twoCores, 2), undefined);
-  assert.deepEqual(selectCpuSplit(twoCores, 1), { server: [0], k6: [1], sharedPhysicalCore: false });
+  assert.deepEqual(selectCpuSplit(twoCores, 1), { server: [0], k6: [1], sharedPhysicalCore: false, reservedOsCore: false });
 });
 
-test("many-core machines pack whole physical cores", () => {
+test("many-core machines reserve core 0 for OS when enough cores remain and pack whole physical cores", () => {
   const eightInterleaved = buildTopology(
     [0, 1, 2, 3, 4, 5, 6, 7],
     siblingsMap({ 0: "0,4", 1: "1,5", 2: "2,6", 3: "3,7", 4: "0,4", 5: "1,5", 6: "2,6", 7: "3,7" }),
   );
+  // Core 0 (0,4) reserved for OS; server gets core 1 (1,5); k6 gets cores 2-3 (2,3,6,7).
   assert.deepEqual(selectCpuSplit(eightInterleaved, 2), {
-    server: [0, 4],
-    k6: [1, 2, 3, 5, 6, 7],
+    server: [1, 5],
+    k6: [2, 3, 6, 7],
     sharedPhysicalCore: false,
+    reservedOsCore: true,
   });
   assert.deepEqual(selectCpuSplit(eightInterleaved, 4), {
-    server: [0, 1, 4, 5],
-    k6: [2, 3, 6, 7],
+    server: [1, 2, 5, 6],
+    k6: [3, 7],
     sharedPhysicalCore: false,
+    reservedOsCore: true,
   });
-  // Odd count leaves sibling 5 idle so server and k6 do not share core 1.
+  // Odd count leaves sibling 6 idle so server and k6 do not share core 2; core 0 still reserved.
   assert.deepEqual(selectCpuSplit(eightInterleaved, 3), {
-    server: [0, 1, 4],
-    k6: [2, 3, 6, 7],
+    server: [1, 2, 5],
+    k6: [3, 7],
     sharedPhysicalCore: false,
+    reservedOsCore: true,
+  });
+  // When reserving core 0 would leave k6 no untouched core, fall back to using core 0.
+  assert.deepEqual(selectCpuSplit(eightInterleaved, 6), {
+    server: [0, 1, 2, 4, 5, 6],
+    k6: [3, 7],
+    sharedPhysicalCore: false,
+    reservedOsCore: false,
   });
 
   const sixteen = Array.from({ length: 16 }, (_, i) => i);
   const sixteenMap = new Map(sixteen.map((cpu) => [cpu, `${cpu % 8},${(cpu % 8) + 8}`]));
   const sixteenTopo = buildTopology(sixteen, sixteenMap);
   const split16 = selectCpuSplit(sixteenTopo, 2)!;
-  assert.equal(formatCpuList(split16.server), "0,8");
-  assert.equal(formatCpuList(split16.k6), "1-7,9-15");
+  assert.equal(formatCpuList(split16.server), "1,9");
+  assert.equal(formatCpuList(split16.k6), "2-7,10-15");
   assert.equal(split16.sharedPhysicalCore, false);
+  assert.equal(split16.reservedOsCore, true);
 
   const nonHt = buildTopology(
     [0, 1, 2, 3, 4, 5, 6, 7],
     new Map([0, 1, 2, 3, 4, 5, 6, 7].map((c) => [c, String(c)])),
   );
   assert.deepEqual(selectCpuSplit(nonHt, 2), {
-    server: [0, 1],
-    k6: [2, 3, 4, 5, 6, 7],
+    server: [1, 2],
+    k6: [3, 4, 5, 6, 7],
     sharedPhysicalCore: false,
+    reservedOsCore: true,
   });
 });
 
 test("unreadable and partial topology degrades to a numerical split", () => {
   const unreadable = buildTopology([0, 1, 2, 3], new Map());
   assert.equal(unreadable.known, false);
-  assert.deepEqual(selectCpuSplit(unreadable, 2), { server: [0, 1], k6: [2, 3], sharedPhysicalCore: false });
+  assert.deepEqual(selectCpuSplit(unreadable, 2), { server: [0, 1], k6: [2, 3], sharedPhysicalCore: false, reservedOsCore: false });
 
   const partial = buildTopology([0, 1, 2, 3], siblingsMap({ 0: "0,2", 2: "0,2" }));
   assert.equal(partial.known, false);
-  assert.deepEqual(selectCpuSplit(partial, 2), { server: [0, 2], k6: [1, 3], sharedPhysicalCore: false });
+  assert.deepEqual(selectCpuSplit(partial, 2), { server: [0, 2], k6: [1, 3], sharedPhysicalCore: false, reservedOsCore: false });
 });
 
 test("readTopology reads sysfs sibling lists and respects Cpus_allowed_list", () => {
@@ -183,8 +196,19 @@ test("planPinning handles every fallback reason and active output", () => {
     pin: { server: "0,2", k6: "1,3" },
     sharedPhysicalCore: false,
     topologyKnown: true,
+    reservedOsCore: false,
   });
   assert.equal(describePinning(active), "CPU pinning: server on 0,2, k6 on 1,3");
+
+  const eightCorePlan = planPinning({
+    ...base,
+    topology: () =>
+      buildTopology(
+        [0, 1, 2, 3, 4, 5, 6, 7],
+        siblingsMap({ 0: "0,4", 1: "1,5", 2: "2,6", 3: "3,7", 4: "0,4", 5: "1,5", 6: "2,6", 7: "3,7" }),
+      ),
+  });
+  assert.equal(describePinning(eightCorePlan), "CPU pinning: server on 1,5, k6 on 2-3,6-7 (core 0 reserved for OS)");
 
   assert.equal(
     describePinning(planPinning({ ...base, enabled: false })),
@@ -263,7 +287,7 @@ test("report and compare render cpuset when present and stay unchanged when abse
   };
 
   const withoutPin = readmeBlock(sample);
-  assert.ok(withoutPin.includes("each server limited to 2 CPUs and 2g of memory. Each server first takes"));
+  assert.ok(withoutPin.includes("each server limited to 2 CPUs and 2g of memory. Each server first warms up"));
   assert.ok(!withoutPin.includes("server on CPUs"));
 
   const pinned: Results = { ...sample, meta: { ...sample.meta, cpuset: { server: "0,2", k6: "1,3" } } };

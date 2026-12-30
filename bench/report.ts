@@ -53,8 +53,9 @@ function settings(results: Results): string {
   const { meta } = results;
   const limits = meta.runtime === "docker" ? `, each server limited to ${meta.cpus} CPUs and ${meta.memory} of memory` : "";
   const pinning = meta.cpuset ? ` (server on CPUs ${meta.cpuset.server}, k6 on ${meta.cpuset.k6})` : "";
+  const sampling = meta.samples && meta.samples > 1 ? ` (median of ${meta.samples} windows)` : "";
   return (
-    `Requests per second, higher is better. ${meta.vus} concurrent connections for ${meta.duration} after a ${meta.warmup} warm-up${limits}${pinning}. ${meta.serverWarmup && !/^0+[a-z]*$/.test(meta.serverWarmup) ? `Each server first takes ${meta.serverWarmup} of discarded load on every scenario. ` : ""}` +
+    `Requests per second, higher is better. ${meta.vus} concurrent connections for ${meta.duration}${sampling} after a ${meta.warmup} warm-up${limits}${pinning}. ${meta.serverWarmup && !/^0+[a-z]*$/.test(meta.serverWarmup) ? `Each server first warms up across every scenario. ` : ""}` +
     `Measured ${meta.date.slice(0, 10)} on ${meta.host.cpu} (${meta.host.cores} cores, ${meta.host.memoryGb} GB, ${meta.host.platform}/${meta.host.arch})` +
     `${meta.commit ? ` at commit \`${meta.commit}\`` : ""}.`
   );
@@ -301,6 +302,7 @@ export function renderReport(results: Results): string {
 
     out.push("", `### ${scenario.title}`, "", scenario.description, "");
     if (measured.length) {
+      const showSpread = measured.some((server) => server.scenarios[scenario.name].rpsSpread !== undefined);
       const showCpu = measured.some(
         (server) =>
           server.scenarios[scenario.name].cpuMsPerRequest !== undefined ||
@@ -308,13 +310,26 @@ export function renderReport(results: Results): string {
       );
       out.push(
         table(
-          ["Server", "Requests/s", "Relative", "p50", "p95", "p99", "Max", "Failed", ...(showCpu ? ["CPU/req", "Cores"] : []), "Memory"],
+          [
+            "Server",
+            "Requests/s",
+            ...(showSpread ? ["Spread"] : []),
+            "Relative",
+            "p50",
+            "p95",
+            "p99",
+            "Max",
+            "Failed",
+            ...(showCpu ? ["CPU/req", "Cores"] : []),
+            "Memory",
+          ],
           measured.map((server) => {
             const s = server.scenarios[scenario.name];
             const latency = s.latency!;
             return [
               link(server),
               int(s.rps!),
+              ...(showSpread ? [s.rpsSpread === undefined ? "" : `±${(s.rpsSpread * 100).toFixed(1)}%`] : []),
               `${((s.rps! / best) * 100).toFixed(0)}%`,
               `${ms(latency.p50)} ms`,
               `${ms(latency.p95)} ms`,
@@ -330,7 +345,19 @@ export function renderReport(results: Results): string {
               s.memoryMb === undefined ? "" : `${int(s.memoryMb)} MiB`,
             ];
           }),
-          [":--", "--:", "--:", "--:", "--:", "--:", "--:", "--:", ...(showCpu ? ["--:", "--:"] : []), "--:"],
+          [
+            ":--",
+            "--:",
+            ...(showSpread ? ["--:"] : []),
+            "--:",
+            "--:",
+            "--:",
+            "--:",
+            "--:",
+            "--:",
+            ...(showCpu ? ["--:", "--:"] : []),
+            "--:",
+          ],
         ),
       );
     }
