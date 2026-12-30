@@ -7,7 +7,13 @@ import { cpus, totalmem } from "node:os";
 import { join } from "node:path";
 import { k6Version, runLoad, type LoadResult } from "./k6.ts";
 import { describePinning, resolvePinning, setActivePin, type CpuPin } from "./pin.ts";
-import { roundLoad } from "./run.ts";
+import {
+  activeStealCpuList,
+  DEFAULT_MAX_STEAL_PCT,
+  DEFAULT_STEAL_RETRIES,
+  roundLoad,
+  warmServer,
+} from "./run.ts";
 import type { Scenario } from "./scenarios.ts";
 import {
   build,
@@ -20,6 +26,7 @@ import {
   type RunningServer,
   type ServerDef,
 } from "./servers.ts";
+import { computeStealPct, readCpuTicks, type CpuTicks } from "./steal.ts";
 import { validate, type Validated } from "./validate.ts";
 
 export interface AbOptions extends RunOptions {
@@ -28,21 +35,36 @@ export interface AbOptions extends RunOptions {
   vus: number;
   /** Length of each measured window. */
   duration: string;
+  /** Warm-up inside each k6 round before its measured window starts. Defaults to "2s". */
+  roundWarmup?: string;
   /** Interleaved rounds per scenario (each round measures both base and head once). */
   rounds: number;
   /** Discarded load put on every scenario on both servers right after start. "0" skips it. */
   serverWarmup: string;
+  /** Max seconds for adaptive convergence warm-up on the primary scenario. Defaults to 25. */
+  serverWarmupMaxSeconds?: number;
+  /** Pause between alternating base and head windows so GC/sockets drain, ms. Defaults to 1000. */
+  settleMs?: number;
   /** Pin the servers and k6 to separate CPUs on Linux when possible. Defaults to true. */
   pin?: boolean;
   /** Called after each server finishes so partial results survive a timeout. */
   onServer?: (results: AbResults) => void;
 }
 
+export interface AbSideSample extends LoadResult {
+  /** Server CPU time per request over the measured window, ms. */
+  cpuMsPerRequest?: number;
+  /** Average server CPU cores used over the measured window. */
+  cpuCores?: number;
+  /** Host hypervisor CPU steal % during the measured window (Linux only). */
+  stealPct?: number;
+}
+
 export interface AbRound {
   /** Which version ran first in this round. */
   first: "base" | "head";
-  base: LoadResult;
-  head: LoadResult;
+  base: AbSideSample;
+  head: AbSideSample;
 }
 
 export interface AbScenarioResult {
@@ -77,6 +99,7 @@ export interface AbResults {
     runtime: string;
     vus: number;
     duration: string;
+    roundWarmup?: string;
     rounds: number;
     serverWarmup?: string;
     cpus: string;
@@ -101,8 +124,49 @@ function median(values: number[]): number {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const int = (n: number) => Math.round(n).toLocaleString("en-US");
 const percent = (ratio: number) => `${ratio > 0 ? "+" : ratio < 0 ? "−" : ""}${(Math.abs(ratio) * 100).toFixed(1)}%`;
+
+interface BoundarySnapshot {
+  cpuMs?: number;
+  ticks?: CpuTicks;
+}
+
+async function measureSide(
+  running: RunningServer,
+  validated: Validated,
+  options: AbOptions,
+): Promise<AbSideSample> {
+  const stealCpus = activeStealCpuList();
+  const run = await runLoad<BoundarySnapshot>({
+    url: running.url,
+    vus: options.vus,
+    ...validated,
+    warmup: options.roundWarmup ?? "2s",
+    duration: options.duration,
+    windows: 1,
+    sampleBoundary: async () => ({
+      cpuMs: await running.cpuMs(),
+      ticks: readCpuTicks(stealCpus),
+    }),
+  });
+  const load = run.windows[0];
+  const before = run.boundaries[0];
+  const after = run.boundaries[1];
+  const cpuDeltaMs =
+    before?.cpuMs !== undefined && after?.cpuMs !== undefined && after.cpuMs >= before.cpuMs
+      ? after.cpuMs - before.cpuMs
+      : undefined;
+  return {
+    ...roundLoad(load),
+    cpuMsPerRequest:
+      cpuDeltaMs !== undefined && load.requests > 0 ? Math.round((cpuDeltaMs / load.requests) * 1e4) / 1e4 : undefined,
+    cpuCores:
+      cpuDeltaMs !== undefined && load.durationMs > 0 ? Math.round((cpuDeltaMs / load.durationMs) * 1e3) / 1e3 : undefined,
+    stealPct: computeStealPct(before?.ticks, after?.ticks),
+  };
+}
 
 async function abServer(
   baseDef: ServerDef,
@@ -159,10 +223,14 @@ async function abServer(
   result.headStartupMs = headRunning.startupMs;
   console.log(`  head ready in ${headRunning.startupMs} ms (port ${options.port + 1})`);
 
+  const settleMs = options.settleMs ?? 1000;
+
   try {
     // Validate every scenario on both servers up front. Each side keeps its
     // own expected response length in case formatting changed between versions.
     const validated = new Map<string, { base: Validated; head: Validated }>();
+    const baseValidated = new Map<string, Validated>();
+    const headValidated = new Map<string, Validated>();
     for (const scenario of scenarios) {
       let baseValid: Validated;
       try {
@@ -179,23 +247,29 @@ async function abServer(
         continue;
       }
       validated.set(scenario.name, { base: baseValid, head: headValid });
+      baseValidated.set(scenario.name, baseValid);
+      headValidated.set(scenario.name, headValid);
     }
 
     // Warm both servers across every valid scenario once before any measurement
     // so JIT runtimes reach steady state before round 1.
     if (validated.size > 0 && !/^0+[a-z]*$/.test(options.serverWarmup)) {
-      process.stdout.write("  warm-up ... ");
-      for (const scenario of scenarios) {
-        const pair = validated.get(scenario.name);
-        if (!pair) continue;
-        try {
-          runLoad({ url: baseRunning.url, vus: options.vus, ...pair.base, duration: options.serverWarmup });
-          runLoad({ url: headRunning.url, vus: options.vus, ...pair.head, duration: options.serverWarmup });
-        } catch {
-          // The measured rounds below report any load error.
-        }
-      }
-      console.log("done");
+      process.stdout.write("  warm-up base ... ");
+      const baseSummary = await warmServer(baseRunning.url, scenarios, baseValidated, {
+        vus: options.vus,
+        serverWarmup: options.serverWarmup,
+        serverWarmupMaxSeconds: options.serverWarmupMaxSeconds,
+      });
+      console.log(baseSummary);
+      if (settleMs > 0) await sleep(settleMs);
+      process.stdout.write("  warm-up head ... ");
+      const headSummary = await warmServer(headRunning.url, scenarios, headValidated, {
+        vus: options.vus,
+        serverWarmup: options.serverWarmup,
+        serverWarmupMaxSeconds: options.serverWarmupMaxSeconds,
+      });
+      console.log(headSummary);
+      if (settleMs > 0) await sleep(settleMs);
     }
 
     for (let index = 0; index < scenarios.length; index++) {
@@ -213,22 +287,32 @@ async function abServer(
           // Flip the order every round, and also stagger the starting side across
           // scenarios so odd round counts remain balanced overall.
           const first: "base" | "head" = (index + round) % 2 === 0 ? "base" : "head";
-          const measure = (side: "base" | "head") =>
-            roundLoad(
-              runLoad({
-                url: side === "base" ? baseRunning.url : headRunning.url,
-                vus: options.vus,
-                ...(side === "base" ? pair.base : pair.head),
-                duration: options.duration,
-              }),
+          let bestRound: { sample: AbRound; maxSteal: number } | undefined;
+
+          for (let attempt = 0; attempt <= DEFAULT_STEAL_RETRIES; attempt++) {
+            const firstSample = await measureSide(
+              first === "base" ? baseRunning : headRunning,
+              first === "base" ? pair.base : pair.head,
+              options,
             );
-          const firstSample = measure(first);
-          const secondSample = measure(first === "base" ? "head" : "base");
-          rounds.push(
-            first === "base"
-              ? { first, base: firstSample, head: secondSample }
-              : { first, base: secondSample, head: firstSample },
-          );
+            if (settleMs > 0) await sleep(settleMs);
+            const secondSample = await measureSide(
+              first === "base" ? headRunning : baseRunning,
+              first === "base" ? pair.head : pair.base,
+              options,
+            );
+            if (settleMs > 0) await sleep(settleMs);
+
+            const sample: AbRound =
+              first === "base"
+                ? { first, base: firstSample, head: secondSample }
+                : { first, base: secondSample, head: firstSample };
+            const maxSteal = Math.max(sample.base.stealPct ?? 0, sample.head.stealPct ?? 0);
+            if (!bestRound || maxSteal < bestRound.maxSteal) bestRound = { sample, maxSteal };
+            if (maxSteal <= DEFAULT_MAX_STEAL_PCT) break;
+          }
+
+          rounds.push(bestRound!.sample);
         }
         result.scenarios[scenario.name] = { status: "ok", rounds };
         const baseMed = median(rounds.map((r) => r.base.rps));
@@ -236,8 +320,9 @@ async function abServer(
         const maxFail = Math.max(...rounds.flatMap((r) => [r.base.failRate, r.head.failRate]));
         const failText = maxFail > 0 ? `  ${(maxFail * 100).toFixed(2)}% failed` : "";
         if (baseMed > 0 && headMed > 0 && rounds.every((r) => r.base.rps > 0)) {
-          const delta = headMed / baseMed - 1;
-          const spread = Math.max(...rounds.map((r) => Math.abs(r.head.rps / r.base.rps - 1 - delta)));
+          const ratios = rounds.map((r) => r.head.rps / r.base.rps - 1);
+          const delta = median(ratios);
+          const spread = median(ratios.map((r) => Math.abs(r - delta)));
           const spreadText = rounds.length > 1 ? ` ±${(spread * 100).toFixed(1)}%` : "";
           console.log(
             `${int(baseMed).padStart(7)} → ${int(headMed).padStart(7)} req/s  ${percent(delta).padStart(7)}${spreadText}${failText}`,
@@ -279,6 +364,7 @@ export async function benchAb(serverNames: string[], scenarios: Scenario[], opti
       runtime: options.runtime,
       vus: options.vus,
       duration: options.duration,
+      roundWarmup: options.roundWarmup ?? "2s",
       rounds: options.rounds,
       serverWarmup: options.serverWarmup,
       cpus: options.cpus,

@@ -116,6 +116,7 @@ async function waitForPort(port: number, open: boolean, timeoutMs: number): Prom
 export interface PostResult {
   status: number;
   text: string;
+  headers: Record<string, string | string[] | undefined>;
 }
 
 /**
@@ -143,7 +144,13 @@ export function postJson(url: string, body: string, timeoutMs: number): Promise<
       (res) => {
         const chunks: Buffer[] = [];
         res.on("data", (chunk: Buffer) => chunks.push(chunk));
-        res.on("end", () => done({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") }));
+        res.on("end", () =>
+          done({
+            status: res.statusCode ?? 0,
+            text: Buffer.concat(chunks).toString("utf8"),
+            headers: res.headers,
+          }),
+        );
         res.on("error", fail);
       },
     );

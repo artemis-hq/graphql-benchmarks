@@ -10,11 +10,14 @@ const NOISE_QUANTILE = 0.95;
 const FALLBACK_NOISE = 0.05;
 /** Unchanged servers a scenario needs before their median counts as the runner's shift. */
 const MIN_UNTOUCHED = 3;
+/** Minimum relative change (1%) required before an A/B difference is marked clear. */
+const AB_MIN_EFFECT = 0.01;
 
 /** Paths outside servers/ that change what every server's numbers mean. */
 const HARNESS = [/^bench\//, /^k6\//, /^schema\.graphql$/, /^\.node-version$/, /^\.github\/workflows\/benchmark\.yml$/];
 
 const int = (n: number) => Math.round(n).toLocaleString("en-US");
+const cpuMs = (n: number) => (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(3));
 const percent = (ratio: number, digits = 1) => `${ratio > 0 ? "+" : ratio < 0 ? "−" : ""}${(Math.abs(ratio) * 100).toFixed(digits)}%`;
 
 function table(header: string[], rows: string[][]): string {
@@ -64,39 +67,57 @@ export function touchedServers(paths: string[]): { all: boolean; names: Set<stri
   return { all, names };
 }
 
-interface AbStats {
+export interface AbMetricStats {
   baseMedian: number;
   headMedian: number;
+  /** Median of per-round paired relative changes (`head / base - 1`). */
   delta: number;
+  /** Median absolute deviation (MAD) of the per-round paired ratios around `delta`. */
   spread: number;
   rounds: number;
-  /** True when base and head sample ranges do not overlap and the change clears the per-round spread. */
+  /** True when paired rounds agree on direction and the change exceeds both 2×MAD and the 1% floor. */
   clear: boolean;
   failed: boolean;
 }
 
-function abStats(scenario: AbScenarioResult | undefined): AbStats | undefined {
+export interface AbStats extends AbMetricStats {
+  cpu?: AbMetricStats;
+}
+
+function pairedStats(pairs: { base: number; head: number }[], failed: boolean): AbMetricStats | undefined {
+  if (pairs.length === 0 || pairs.some((p) => p.base <= 0 || p.head <= 0)) return undefined;
+  const baseMedian = median(pairs.map((p) => p.base));
+  const headMedian = median(pairs.map((p) => p.head));
+  const ratios = pairs.map((p) => p.head / p.base - 1);
+  const delta = median(ratios);
+  const spread = median(ratios.map((r) => Math.abs(r - delta)));
+  const rounds = pairs.length;
+  const sign = Math.sign(delta);
+  const agreeing = sign === 0 ? 0 : ratios.filter((r) => Math.sign(r) === sign).length;
+  const minAgreeing = rounds <= 4 ? rounds : Math.ceil(rounds * 0.8);
+  const clear =
+    !failed &&
+    rounds >= 2 &&
+    agreeing >= minAgreeing &&
+    Math.abs(delta) > Math.max(2 * spread, AB_MIN_EFFECT);
+  return { baseMedian, headMedian, delta, spread, rounds, clear, failed };
+}
+
+export function abStats(scenario: AbScenarioResult | undefined): AbStats | undefined {
   if (!scenario || scenario.status !== "ok" || scenario.rounds.length === 0) return undefined;
-  const baseRps = scenario.rounds.map((round) => round.base.rps);
-  const headRps = scenario.rounds.map((round) => round.head.rps);
-  const baseMedian = median(baseRps);
-  const headMedian = median(headRps);
-  if (baseMedian <= 0 || headMedian <= 0 || baseRps.some((rate) => rate <= 0)) return undefined;
-  const delta = headMedian / baseMedian - 1;
-  const spread = Math.max(...scenario.rounds.map((round) => Math.abs(round.head.rps / round.base.rps - 1 - delta)));
-  const nonOverlapping =
-    scenario.rounds.length >= 2 &&
-    (Math.min(...headRps) > Math.max(...baseRps) || Math.max(...headRps) < Math.min(...baseRps));
   const failed = scenario.rounds.some((round) => round.base.failRate > 0 || round.head.failRate > 0);
-  return {
-    baseMedian,
-    headMedian,
-    delta,
-    spread,
-    rounds: scenario.rounds.length,
-    clear: nonOverlapping && Math.abs(delta) > spread && !failed,
+  const rps = pairedStats(
+    scenario.rounds.map((round) => ({ base: round.base.rps, head: round.head.rps })),
     failed,
-  };
+  );
+  if (!rps) return undefined;
+  const cpuPairs = scenario.rounds.flatMap((round) =>
+    round.base.cpuMsPerRequest && round.head.cpuMsPerRequest
+      ? [{ base: round.base.cpuMsPerRequest, head: round.head.cpuMsPerRequest }]
+      : [],
+  );
+  const cpu = cpuPairs.length === scenario.rounds.length ? pairedStats(cpuPairs, failed) : undefined;
+  return { ...rps, cpu };
 }
 
 function abSkipReason(server: AbServerResult): string {
@@ -124,8 +145,8 @@ function renderAbSection(ab: AbResults): string[] {
     if (meta.rounds > 1) {
       out.push(
         "",
-        `Each cell is the change between the medians of the ${meta.rounds} rounds, with \`±\` showing the widest per-round deviation from it. ` +
-          `Changes in **bold** exceed that spread and have no overlap between the base and head samples.`,
+        `Each cell is the median paired change across the ${meta.rounds} rounds, with \`±\` showing the median absolute deviation (MAD). ` +
+          `Changes in **bold** exceed 2×MAD (and 1%) with consistent direction across rounds.`,
       );
     }
 
@@ -166,6 +187,44 @@ function renderAbSection(ab: AbResults): string[] {
       "",
       "</details>",
     );
+
+    const hasCpu = measured.some((server) =>
+      ab.scenarios.some(({ name }) => abStats(server.scenarios[name])?.cpu !== undefined),
+    );
+    if (hasCpu) {
+      const cpuDeltaRows = measured.map((server) => {
+        const own = ab.scenarios.flatMap(({ name }) => abStats(server.scenarios[name])?.cpu ?? []);
+        return [
+          server.displayName,
+          ...ab.scenarios.map(({ name }) => {
+            const cpu = abStats(server.scenarios[name])?.cpu;
+            if (!cpu) return "—";
+            const main = cpu.clear ? `**${percent(cpu.delta)}**` : percent(cpu.delta);
+            const spreadText = cpu.rounds > 1 ? ` ±${(cpu.spread * 100).toFixed(1)}%` : "";
+            return `${main}${spreadText}`;
+          }),
+          own.length ? percent(geomean(own.map((c) => c.delta))) : "—",
+        ];
+      });
+      const cpuAbsRows = measured.map((server) => [
+        server.displayName,
+        ...ab.scenarios.map(({ name }) => {
+          const cpu = abStats(server.scenarios[name])?.cpu;
+          return cpu ? `${cpuMs(cpu.baseMedian)} → ${cpuMs(cpu.headMedian)} ms` : "—";
+        }),
+      ]);
+      out.push(
+        "",
+        "<details>",
+        "<summary>A/B server CPU time per request (negative uses less CPU)</summary>",
+        "",
+        table(["Server", ...ab.scenarios.map((scenario) => scenario.title), "Geometric mean"], cpuDeltaRows),
+        "",
+        table(["Server", ...ab.scenarios.map((scenario) => scenario.title)], cpuAbsRows),
+        "",
+        "</details>",
+      );
+    }
   }
 
   if (skipped.length > 0) {
@@ -268,7 +327,7 @@ export function renderComparison(before: Results, after: Results, changedPaths?:
   }
   const formatCpuset = (results: Results) =>
     results.meta.cpuset ? `server ${results.meta.cpuset.server}, k6 ${results.meta.cpuset.k6}` : undefined;
-  const diffs = (["vus", "duration", "warmup", "serverWarmup", "cpus", "memory", "runtime", "k6"] as const)
+  const diffs = (["vus", "duration", "samples", "warmup", "serverWarmup", "cpus", "memory", "runtime", "k6"] as const)
     .filter((name) => before.meta[name] !== after.meta[name])
     .map((name) => `\`${name}\` ${before.meta[name] ?? "unset"} → ${after.meta[name] ?? "unset"}`);
   if (formatCpuset(before) !== formatCpuset(after)) {

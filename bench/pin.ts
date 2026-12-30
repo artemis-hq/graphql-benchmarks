@@ -16,6 +16,8 @@ export interface CpuSplit {
   k6: number[];
   /** True when the server and k6 had to share at least one physical core. */
   sharedPhysicalCore: boolean;
+  /** True when physical core 0 was left unassigned for OS, IRQs and Docker overhead. */
+  reservedOsCore: boolean;
 }
 
 export interface Topology {
@@ -30,7 +32,7 @@ export interface Topology {
 }
 
 export type PinningPlan =
-  | { active: true; pin: CpuPin; sharedPhysicalCore: boolean; topologyKnown: boolean }
+  | { active: true; pin: CpuPin; sharedPhysicalCore: boolean; topologyKnown: boolean; reservedOsCore?: boolean }
   | { active: false; reason: string };
 
 export interface PlanPinningInput {
@@ -141,16 +143,12 @@ export function buildTopology(availableCpus: number[], siblingLists: ReadonlyMap
  *   the rest to k6. That is exact on non-HT hosts and on hosts with adjacent
  *   siblings (0-1, 2-3), and still keeps logical CPUs disjoint otherwise.
  */
-export function selectCpuSplit(topology: Topology, serverCpus: number): CpuSplit | undefined {
-  if (!Number.isInteger(serverCpus) || serverCpus < 1) return undefined;
-  const total = topology.cores.reduce((sum, core) => sum + core.length, 0);
-  if (total - serverCpus < 1) return undefined;
-
+function assignCores(cores: readonly number[][], serverCpus: number): { server: number[]; untouchedK6: number[]; sharedSiblings: number[] } {
   const server: number[] = [];
   const untouchedK6: number[] = [];
   const sharedSiblings: number[] = [];
 
-  for (const core of topology.cores) {
+  for (const core of cores) {
     const need = serverCpus - server.length;
     if (need === 0) {
       untouchedK6.push(...core);
@@ -161,6 +159,32 @@ export function selectCpuSplit(topology: Topology, serverCpus: number): CpuSplit
       sharedSiblings.push(...core.slice(need));
     }
   }
+  return { server, untouchedK6, sharedSiblings };
+}
+
+export function selectCpuSplit(topology: Topology, serverCpus: number): CpuSplit | undefined {
+  if (!Number.isInteger(serverCpus) || serverCpus < 1) return undefined;
+  const total = topology.cores.reduce((sum, core) => sum + core.length, 0);
+  if (total - serverCpus < 1) return undefined;
+
+  // On hosts with 3+ known physical cores, reserve physical core 0 for the OS,
+  // hardware/timer IRQs, dockerd, and the Node harness whenever the remaining
+  // cores can still satisfy the server AND leave k6 at least one untouched core.
+  if (topology.known && topology.cores.length >= 3) {
+    const withoutCore0 = assignCores(topology.cores.slice(1), serverCpus);
+    if (withoutCore0.server.length === serverCpus && withoutCore0.untouchedK6.length > 0) {
+      withoutCore0.server.sort((a, b) => a - b);
+      withoutCore0.untouchedK6.sort((a, b) => a - b);
+      return {
+        server: withoutCore0.server,
+        k6: withoutCore0.untouchedK6,
+        sharedPhysicalCore: false,
+        reservedOsCore: true,
+      };
+    }
+  }
+
+  const { server, untouchedK6, sharedSiblings } = assignCores(topology.cores, serverCpus);
 
   // Keep k6 off any physical core the server is using as long as k6 still has
   // at least one untouched physical core of its own.
@@ -169,7 +193,7 @@ export function selectCpuSplit(topology: Topology, serverCpus: number): CpuSplit
   server.sort((a, b) => a - b);
   k6.sort((a, b) => a - b);
 
-  return { server, k6, sharedPhysicalCore: shareCore && sharedSiblings.length > 0 };
+  return { server, k6, sharedPhysicalCore: shareCore && sharedSiblings.length > 0, reservedOsCore: false };
 }
 
 /** Decides whether CPU pinning can be used and which CPUs go to the server and k6. */
@@ -201,6 +225,7 @@ export function planPinning(input: PlanPinningInput): PinningPlan {
     pin: { server: formatCpuList(split.server), k6: formatCpuList(split.k6) },
     sharedPhysicalCore: split.sharedPhysicalCore,
     topologyKnown: topology.known,
+    reservedOsCore: split.reservedOsCore,
   };
 }
 
@@ -262,7 +287,9 @@ export function describePinning(plan: PinningPlan): string {
     ? " (topology unreadable, split by CPU number)"
     : plan.sharedPhysicalCore
       ? " (shares a physical core)"
-      : "";
+      : plan.reservedOsCore
+        ? " (core 0 reserved for OS)"
+        : "";
   return `CPU pinning: server on ${plan.pin.server}, k6 on ${plan.pin.k6}${note}`;
 }
 

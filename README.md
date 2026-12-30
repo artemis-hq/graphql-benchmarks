@@ -110,9 +110,9 @@ For every server, the runner:
 2. Times its startup: starts it from scratch 10 times and records how long it takes to answer its first request, and its first `list-100` query.
 3. Measures how it warms up: starts it from scratch 3 more times, puts 30 seconds of `list-100` load on it at once, and records the throughput second by second.
 4. Starts it once more for the scenarios. Sends each scenario once and compares the response with the expected data. A server that returns anything else is reported as `invalid` and is not measured for that scenario.
-5. Puts 5 seconds of discarded load on every scenario, so that runtimes with a JIT compiler reach a steady state before anything is measured.
-6. Warms each scenario up for another 5 seconds, then measures it for 15 seconds with [k6](https://k6.io) using 50 concurrent connections that send requests back to back. Every response is checked during the run.
-7. Records requests per second, latency percentiles, the share of failed requests, the server's CPU time (CPU milliseconds per request and average cores used over the 15-second window, read from the container's cumulative CPU counter in Docker or the process group natively), and its memory use.
+5. Warms the server up before measuring: runs convergence-based warm-up on `list-100` until per-second throughput stabilizes (up to 25 seconds) so JIT compilers reach steady state, then briefly exercises every remaining scenario to populate document caches and resolver paths.
+6. For each scenario (after a 1-second settle pause), runs a single [k6](https://k6.io) process with 50 concurrent connections that performs a 5-second warm-up followed by 3 consecutive 5-second measured windows (15 seconds total) over persistent keep-alive connections, reporting the median and MAD spread. On Linux, windows hit by hypervisor CPU steal are filtered or retried. Every response is checked during the run (using `Content-Length` with discarded bodies when sent, falling back to full body length otherwise).
+7. Records requests per second (median and spread), latency percentiles, the share of failed requests, the server's CPU time (CPU milliseconds per request and average cores used across each measured window, read from the container's cumulative CPU counter in Docker or the process group natively), and its memory use.
 
 Things to keep in mind when reading the numbers:
 
@@ -135,7 +135,7 @@ node bench/cli.ts ab --base <dir> --server <name>  # interleaved A/B against ano
 node bench/cli.ts report                         # regenerate REPORT.md and the table above
 ```
 
-Narrow a run with `--server` and `--scenario`, and tune it with `--vus`, `--duration`, `--warmup`, `--server-warmup`, `--cpus`, `--memory` and `--no-pin` (to turn off Linux CPU pinning between the server and k6):
+Narrow a run with `--server` and `--scenario`, and tune it with `--vus`, `--duration`, `--samples`, `--warmup`, `--server-warmup`, `--server-warmup-max`, `--settle-ms`, `--cpus`, `--memory` and `--no-pin` (to turn off Linux CPU pinning between the server and k6):
 
 ```bash
 node bench/cli.ts run --server async-graphql,juniper --scenario hello,list-1000 --duration 30s
